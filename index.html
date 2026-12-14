@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOC Studio — Interactive Theory of Computation Simulator</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">δ</div>
+        <div class="brand-text">
+          <h1>TOC Studio</h1>
+          <span>Interactive Automata &amp; Computability Simulator</span>
+        </div>
+      </div>
+
+      <nav class="machine-tabs" role="tablist" aria-label="Automata Models">
+        <button type="button" class="machine-tab active" data-type="dfa" role="tab" aria-selected="true">
+          <span class="tab-badge">DFA</span>
+          <span class="tab-label">Deterministic FA</span>
+        </button>
+        <button type="button" class="machine-tab" data-type="nfa" role="tab" aria-selected="false">
+          <span class="tab-badge">NFA</span>
+          <span class="tab-label">Nondeterministic FA</span>
+        </button>
+        <button type="button" class="machine-tab" data-type="pda" role="tab" aria-selected="false">
+          <span class="tab-badge">PDA</span>
+          <span class="tab-label">Pushdown Automaton</span>
+        </button>
+        <button type="button" class="machine-tab" data-type="tm" role="tab" aria-selected="false">
+          <span class="tab-badge">TM</span>
+          <span class="tab-label">Turing Machine</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="btn-open-editor" class="btn btn-secondary" title="Edit states, alphabet & transitions">
+          ⚙ Custom Machine
+        </button>
+        <button type="button" id="btn-open-guide" class="btn btn-secondary" title="Learn TOC concepts & formal definitions">
+          📘 Concept Guide
+        </button>
+        <button type="button" id="btn-theme-toggle" class="btn btn-icon" title="Toggle Light/Dark Theme" aria-label="Toggle theme">
+          ☀
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Responsive Workspace -->
+    <main class="workspace">
+      <!-- Left Control Panel -->
+      <aside class="sidebar">
+        <!-- Language Selection Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Formal Language</h2>
+            <span id="chomsky-badge" class="chip chip-accent">Type-3 Regular</span>
+          </div>
+          <div class="form-group">
+            <label for="language-select">Select Language Preset</label>
+            <select id="language-select" class="select-input"></select>
+          </div>
+          <div id="language-notation" class="notation-box"></div>
+          <p id="language-description" class="muted-desc"></p>
+
+          <div class="alphabet-row">
+            <span class="alpha-label">Alphabet Σ:</span>
+            <div id="alphabet-chips" class="alpha-chips"></div>
+          </div>
+        </section>
+
+        <!-- Single String Input & Execution -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Test Input String</h2>
+            <button type="button" id="btn-clear-input" class="btn-link">Clear (ε)</button>
+          </div>
+
+          <div class="input-row">
+            <input
+              type="text"
+              id="input-string"
+              class="text-input mono"
+              placeholder="Enter string (leave blank for ε)..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-run-fast" class="btn btn-primary">Run</button>
+          </div>
+
+          <div class="examples-block">
+            <div class="examples-group">
+              <span class="examples-label accept-label">✓ Accepted Examples</span>
+              <div id="accept-examples" class="example-chips"></div>
+            </div>
+            <div class="examples-group">
+              <span class="examples-label reject-label">✗ Rejected Examples</span>
+              <div id="reject-examples" class="example-chips"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Batch String Tester -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Batch String Tester</h2>
+            <button type="button" id="btn-load-batch-examples" class="btn-link">Load Presets</button>
+          </div>
+          <textarea
+            id="batch-input"
+            class="textarea-input mono"
+            rows="4"
+            placeholder="One string per line (use ε or blank line for empty string)"
+            spellcheck="false"
+          ></textarea>
+          <button type="button" id="btn-run-batch" class="btn btn-secondary btn-full">
+            Run Batch Test
+          </button>
+        </section>
+      </aside>
+
+      <!-- Right Simulation & Visualization Area -->
+      <section class="stage">
+        <!-- Status & Result Banner -->
+        <div id="status-banner" class="status-banner status-idle">
+          <div class="status-left">
+            <span id="status-indicator" class="status-dot"></span>
+            <div>
+              <div id="status-title" class="status-title">Ready to Simulate</div>
+              <div id="status-subtitle" class="status-subtitle">Enter an input string or click an example to begin.</div>
+            </div>
+          </div>
+          <div class="status-right">
+            <span id="step-counter" class="step-counter">Step 0 / 0</span>
+          </div>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="playback-bar card-compact">
+          <div class="playback-buttons">
+            <button type="button" id="btn-reset" class="btn btn-control" title="Reset to Step 0">⏮ Reset</button>
+            <button type="button" id="btn-step-back" class="btn btn-control" title="Step Backward">◀ Back</button>
+            <button type="button" id="btn-play-pause" class="btn btn-primary" title="Play / Pause Animation">▶ Play</button>
+            <button type="button" id="btn-step-forward" class="btn btn-control" title="Step Forward">Step ▶</button>
+          </div>
+          <div class="playback-options">
+            <label class="speed-label" for="speed-slider">
+              Speed: <span id="speed-value">1.0x</span>
+              <input type="range" id="speed-slider" min="0.25" max="4" step="0.25" value="1" />
+            </label>
+            <button type="button" id="btn-reset-layout" class="btn btn-control" title="Reset state node positions">
+              ↺ Reset Layout
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive State Diagram + Live Memory/Tape -->
+        <div class="visual-grid">
+          <div class="card diagram-card">
+            <div class="card-header">
+              <h2>Interactive State Diagram</h2>
+              <div class="diagram-legend">
+                <span class="legend-item"><i class="dot start"></i>Start</span>
+                <span class="legend-item"><i class="dot accept"></i>Accept</span>
+                <span class="legend-item"><i class="dot active"></i>Active</span>
+                <span class="legend-hint">Drag nodes to rearrange</span>
+              </div>
+            </div>
+            <div class="svg-wrapper">
+              <svg id="state-diagram-svg" viewBox="0 0 650 360" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+
+          <!-- Memory / Stack / Tape Panel -->
+          <div class="card memory-card">
+            <div id="input-tape-section">
+              <div class="card-header">
+                <h2>Input Tape</h2>
+                <span id="current-state-pill" class="chip">State: —</span>
+              </div>
+              <div id="input-tape-container" class="tape-container"></div>
+            </div>
+
+            <div id="pda-stack-section" class="hidden">
+              <div id="pda-stack-container" class="pda-stack-container"></div>
+            </div>
+
+            <div id="tm-tape-section" class="hidden">
+              <div class="card-header">
+                <h2>Turing Machine Tape</h2>
+                <span id="tm-head-pill" class="chip">Head: 0</span>
+              </div>
+              <div id="tm-tape-container" class="tm-tape-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Inspector Tabs -->
+        <div class="card inspector-card">
+          <div class="inspector-tabs" role="tablist">
+            <button type="button" class="inspector-tab active" data-panel="trace">Step-by-Step Trace</button>
+            <button type="button" class="inspector-tab" data-panel="batch">Batch Results</button>
+            <button type="button" class="inspector-tab" data-panel="transitions">Transition Table (δ)</button>
+            <button type="button" class="inspector-tab" data-panel="theory">Concept &amp; Formal Tuple</button>
+          </div>
+
+          <div id="panel-trace" class="inspector-panel active">
+            <div id="trace-container" class="trace-container"></div>
+          </div>
+          <div id="panel-batch" class="inspector-panel">
+            <div id="batch-results-container" class="batch-results-container"></div>
+          </div>
+          <div id="panel-transitions" class="inspector-panel">
+            <div id="transition-table-container" class="table-scroll"></div>
+          </div>
+          <div id="panel-theory" class="inspector-panel">
+            <div id="theory-inline-container" class="theory-inline"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Custom Machine Editor Modal -->
+  <div id="editor-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editor-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="editor-modal-title">Custom Machine &amp; Alphabet Editor</h2>
+        <button type="button" class="btn-close" data-close-modal="editor-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-desc">
+          Define your own alphabet, states, start/accept states, and transition rules for the active
+          <strong id="editor-type-label">DFA</strong> simulator.
+        </p>
+        <div class="editor-grid">
+          <div class="form-group">
+            <label for="ed-states">States Q (comma-separated)</label>
+            <input type="text" id="ed-states" class="text-input mono" placeholder="q0, q1, q2" />
+          </div>
+          <div class="form-group">
+            <label for="ed-alphabet">Input Alphabet Σ (comma-separated)</label>
+            <input type="text" id="ed-alphabet" class="text-input mono" placeholder="0, 1" />
+          </div>
+          <div class="form-group">
+            <label for="ed-start">Start State q₀</label>
+            <input type="text" id="ed-start" class="text-input mono" placeholder="q0" />
+          </div>
+          <div class="form-group">
+            <label for="ed-accept">Accept States F (comma-separated)</label>
+            <input type="text" id="ed-accept" class="text-input mono" placeholder="q2" />
+          </div>
+        </div>
+
+        <div id="ed-pda-extra" class="editor-grid hidden">
+          <div class="form-group">
+            <label for="ed-stack-init">Initial Stack Symbol Z₀</label>
+            <input type="text" id="ed-stack-init" class="text-input mono" placeholder="Z" />
+          </div>
+          <div class="form-group">
+            <label for="ed-accept-mode">PDA Acceptance Mode</label>
+            <select id="ed-accept-mode" class="select-input">
+              <option value="final_state">Final State (q ∈ F)</option>
+              <option value="empty_stack">Empty Stack (Γ = ∅)</option>
+              <option value="both">Both Final State &amp; Empty Stack</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ed-transitions">
+            Transitions <span id="ed-trans-hint" class="muted-inline"></span>
+          </label>
+          <textarea id="ed-transitions" class="textarea-input mono" rows="8" spellcheck="false"></textarea>
+        </div>
+        <div id="ed-error" class="form-error hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="editor-modal">Cancel</button>
+        <button type="button" id="btn-apply-custom" class="btn btn-primary">Apply Custom Machine</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Guide Modal -->
+  <div id="guide-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="guide-modal-title">Theory of Computation — Concept Guide</h2>
+        <button type="button" class="btn-close" data-close-modal="guide-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="guide-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="guide-modal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (classic order works on both file:// and http://) -->
+  <script defer src="js/engines/dfa.js"></script>
+  <script defer src="js/engines/nfa.js"></script>
+  <script defer src="js/engines/pda.js"></script>
+  <script defer src="js/engines/tm.js"></script>
+  <script defer src="js/data/languages.js"></script>
+  <script defer src="js/ui/diagram.js"></script>
+  <script defer src="js/ui/visualizer.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
